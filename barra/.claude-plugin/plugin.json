@@ -1,6 +1,6 @@
 {
   "name": "barra",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "One line with the icon of each mod you have above the message box, the open one highlighted; what a mod has open shows below it. The ⚙ at the end orders and hides the icons and opens each mod's settings. Any mod can join by publishing a barraIcone.",
   "author": {
     "name": "Kauri Franke"

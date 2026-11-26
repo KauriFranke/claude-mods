@@ -6,7 +6,8 @@
 //     ouve qualquer escrita com essa chave (de qualquer plugin) e põe o ícone na
 //     linha. Só precisa estar declarado no PluginState do mod. A barra confere o
 //     ícone: sem `rotulo` (texto não vazio) o mod sai da linha, o rótulo é cortado em
-//     12 caracteres, e campo com tipo errado volta ao padrão. null tira o ícone.
+//     12 caracteres, e campo com tipo errado volta ao padrão. null tira o ícone. Um
+//     `svg` torto é ignorado (fica o `rotulo`).
 //   - barra.presente: a barra está carregada nesta conversa. Com ela, o mod tira o
 //     ícone da linha dele. Se a barra entrar depois do mod, o mod publica de novo o
 //     ícone quando `presente` muda.
@@ -33,6 +34,16 @@ export type BarraIcone = {
   nome?: string
   /** O mod tem configurações: o painel da barra mostra um botão que pede para abri-las. */
   config?: boolean
+  /**
+   * O desenho do ícone, um documento SVG (`<svg ...>...</svg>`, até 16000 caracteres).
+   * Só o app desktop desenha SVG; no terminal (ou se o SVG vier torto) vale o
+   * `rotulo`, que também é o nome do ícone para leitor de tela. Apagado, a barra o
+   * desenha mais fraco. Para seguir o tema do app, use `@media (prefers-color-scheme: dark)`
+   * num `<style>` dentro do SVG.
+   */
+  svg?: string
+  /** Um texto curto (até 6 caracteres) ao lado do desenho, como uma contagem; só com `svg`. */
+  legenda?: string
 }
 /**
  * Um pedido da barra a um mod. `motivo` diz por quê: a pessoa clicou no ícone

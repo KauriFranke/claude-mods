@@ -1,6 +1,6 @@
 {
   "name": "notas",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A notepad for the conversation: select a passage, right-click, Save to notes (or /nota). The Notes pane lists them to quote in your next message (like the app's own Quote) or copy.",
   "author": {
     "name": "Kauri Franke"

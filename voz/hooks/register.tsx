@@ -47,9 +47,20 @@ const faixaAberta = atom({ plugin: 'voz', key: 'faixaAberta' } as const, false)
 const icone = atom({ plugin: 'voz', key: 'barraIcone' } as const, null as BarraIcone | null)
 const barraPresente = { plugin: 'barra', key: 'presente' } as const
 
+// Os desenhos do 🔊/🔇 para a barra (só o app desktop desenha SVG): o alto-falante
+// com as ondas, ou com um x, na cor do Claude; traço escuro no tema claro, claro no escuro.
+const SVG_LIGADA =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+  '<style>.t{stroke:#3D3929}@media (prefers-color-scheme: dark){.t{stroke:#E5E1D6}}.a{stroke:#D97757}.f{fill:#D97757}</style>' +
+  '<path class="t" d="M3.5 9.5H7l5-4v13l-5-4H3.5z"/><path class="a" d="M15.5 9.3a3.8 3.8 0 0 1 0 5.4M18.2 6.8a7.5 7.5 0 0 1 0 10.4"/></svg>'
+const SVG_MUDA =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+  '<style>.t{stroke:#3D3929}@media (prefers-color-scheme: dark){.t{stroke:#E5E1D6}}.a{stroke:#D97757}.f{fill:#D97757}</style>' +
+  '<path class="t" d="M3.5 9.5H7l5-4v13l-5-4H3.5z"/><path class="a" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>'
+
 async function publicarIcone($: EngineInterface): Promise<void> {
   const ligada = (await read($, aqui)) ?? ((await $.store.get(LIGADA)) !== false)
-  await update($, icone, v => ({ rotulo: ligada ? '\u{1F50A}' : '\u{1F507}', apagado: !ligada, pedido: v?.pedido ?? 0, nome: 'Voice', config: true }))
+  await update($, icone, v => ({ rotulo: ligada ? '\u{1F50A}' : '\u{1F507}', apagado: !ligada, pedido: v?.pedido ?? 0, nome: 'Voice', config: true, svg: ligada ? SVG_LIGADA : SVG_MUDA }))
 }
 
 // O 🔊 da própria faixa (sem a barra): abre e fecha.

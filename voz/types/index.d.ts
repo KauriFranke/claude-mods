@@ -6,7 +6,7 @@ export type EscolhaAqui = boolean | null
  * `pedido` sobe quando o mod quer ficar aberto; `nome` e `config` são para o painel
  * da barra (este mod tem configurações, e o painel mostra o botão que as abre).
  */
-export type BarraIcone = { rotulo: string; apagado: boolean; pedido: number; nome?: string; config?: boolean }
+export type BarraIcone = { rotulo: string; apagado: boolean; pedido: number; nome?: string; config?: boolean; svg?: string; legenda?: string }
 /**
  * Um pedido da barra: abrir ou fechar este mod, ou mostrar as configurações dele.
  * `motivo`: a pessoa clicou no ícone, outro mod abriu no lugar, ou a pessoa pediu as

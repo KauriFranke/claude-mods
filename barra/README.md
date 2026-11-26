@@ -38,6 +38,8 @@ The icon (`BarraIcone`) has these fields:
 - `pedido`: raise it when your mod wants to be open on its own (the notas mod raises it when you save a quote). The barra then opens it and closes the one that was open.
 - `nome` (optional): your mod's name in the Mods pane. Without it, the pane shows the plugin name.
 - `config` (optional): `true` shows a **Settings** button for your mod in the Mods pane.
+- `svg` (optional): your icon as an SVG document (`<svg ...>...</svg>`, up to 16000 characters). Only the desktop app draws SVG; the terminal, or an SVG that doesn't validate, shows `rotulo` instead, so `rotulo` stays required. The barra draws it at 20 px over a button with no text (the button takes the click), and dims it when `apagado` is `true`. To follow the app's light and dark themes, put a `<style>` with `@media (prefers-color-scheme: dark)` inside the SVG.
+- `legenda` (optional): short text (up to 6 characters) drawn next to the SVG, in the same click area, such as a count. Notas uses it for the number of notes.
 
 A field with the wrong type falls back to its default, so a malformed icon can't break the line for the other mods.
 

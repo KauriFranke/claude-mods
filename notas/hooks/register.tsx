@@ -271,6 +271,16 @@ async function gravarNotas($: EngineInterface, notas: Nota[]): Promise<void> {
 const icone = atom({ plugin: 'notas', key: 'barraIcone' } as const, null as BarraIcone | null)
 const barraPresente = { plugin: 'barra', key: 'presente' } as const
 
+// O desenho do 📝 para a barra (só o app desktop desenha SVG): uma folha com a
+// ponta dobrada e aspas na cor do Claude; traço escuro no tema claro, claro no escuro.
+const SVG_NOTAS =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+  '<style>.t{stroke:#3D3929}@media (prefers-color-scheme: dark){.t{stroke:#E5E1D6}}.a{stroke:#D97757}.f{fill:#D97757}</style>' +
+  '<path class="t" d="M6 3.5h8.5L19 8v12.5H6z"/><path class="t" d="M14.5 3.5V8H19"/>' +
+  '<circle class="f" cx="10" cy="13.6" r="1.5"/><path class="a" stroke-width="1.5" d="M8.6 13.4c0-1.9 1-3.1 2.7-3.5"/>' +
+  '<circle class="f" cx="14.3" cy="13.6" r="1.5"/><path class="a" stroke-width="1.5" d="M12.9 13.4c0-1.9 1-3.1 2.7-3.5"/>' +
+  '<path class="t" d="M9 17.6h6.5"/></svg>'
+
 /**
  * Publica o 📝 com quantas notas há. `pedir`: sobe o pedido, para a barra deixar o
  * notas aberto (e fechar o que estava), como ao ganhar uma citação.
@@ -278,7 +288,15 @@ const barraPresente = { plugin: 'barra', key: 'presente' } as const
 async function publicarIcone($: EngineInterface, pedir = false): Promise<void> {
   const total = (await lerNotas($)).length
   const rotulo = total ? `\u{1F4DD} ${total}` : '\u{1F4DD}'
-  await update($, icone, v => ({ rotulo, apagado: total === 0, pedido: (v?.pedido ?? 0) + (pedir ? 1 : 0), nome: 'Notes', config: true }))
+  await update($, icone, v => ({
+    rotulo,
+    apagado: total === 0,
+    pedido: (v?.pedido ?? 0) + (pedir ? 1 : 0),
+    nome: 'Notes',
+    config: true,
+    svg: SVG_NOTAS,
+    ...(total ? { legenda: String(total) } : {}),
+  }))
 }
 
 /** As notas de antes (de todas as conversas) passam para esta, uma vez só. */

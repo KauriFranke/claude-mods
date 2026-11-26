@@ -125,6 +125,9 @@ async function comecar($: Engine, on: On, guardado: Record<string, unknown> = {}
   return { store, abertos, cliques }
 }
 
+// O molde (o botão de baixo, que só dá o tamanho do desenho) não conta como ícone.
+const semMolde = <T extends { props: { key?: unknown } }>(bs: T[]) => bs.filter(b => !String(b.props.key).startsWith('molde-'))
+
 const faixa = ($: Engine) => $.ui.mount({ plugin: 'barra', surface: 'desktop', component: 'AbovePrompt', props: PROPS } as never)
 
 test('sem ícone publicado, a barra não desenha linha', async ($, on) => {
@@ -243,11 +246,11 @@ const longo: Plugin = {
 test('um ícone torto não quebra a linha: sem rótulo sai, o resto volta ao padrão', { plugins: [vozFalsa, ruim, longo] }, async ($, on) => {
   await comecar($, on)
   const ui = await faixa($)
-  const botoes = (await ui.findAll({ type: 'Button' })).map(b => [String(b.props.key), b.props.label, b.props.dimColor ? 'apagado' : ''])
+  const botoes = semMolde(await ui.findAll({ type: 'Button' })).map(b => [String(b.props.key), b.props.label, b.props.dimColor ? 'apagado' : ''])
   expect(botoes).toEqual([
     ['icone-voz', '\u{1F50A}', ''],
     ['icone-longo', 'ABCDEFGHIJKL', ''],
-    ['config', '⚙', 'apagado'],
+    ['config', ' '.repeat(3), ''], // no desktop, o ⚙ é um desenho por cima de um botão sem texto
   ])
   await ui.unmount()
   // No painel, sem nome de texto vale o do plugin; sem config: true, nada de Settings.
@@ -257,10 +260,49 @@ test('um ícone torto não quebra a linha: sem rótulo sai, o resto volta ao pad
   await painel.unmount()
 })
 
+// Um mod com desenho: o SVG, uma legenda (a contagem) e, desligado, o desenho mais fraco.
+const comDesenho: Plugin = {
+  name: 'desenho',
+  register: on => {
+    on('session.start', async ($, e, next) => {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>'
+      await $.state.set({ plugin: 'desenho', key: 'barraIcone' } as never, { rotulo: 'D', apagado: true, pedido: 0, svg, legenda: '3' } as never)
+      return next(e)
+    })
+  },
+}
+const svgTorto: Plugin = {
+  name: 'torto',
+  register: on => {
+    on('session.start', async ($, e, next) => {
+      await $.state.set({ plugin: 'torto', key: 'barraIcone' } as never, { rotulo: 'X', apagado: false, pedido: 0, svg: '<div>não é svg</div>', legenda: '9' } as never)
+      return next(e)
+    })
+  },
+}
+
+test('ícone com SVG: o desenho e a legenda por cima de um botão sem texto, uma área de clique só; SVG torto fica no rótulo', { plugins: [comDesenho, svgTorto] }, async ($, on) => {
+  const { cliques } = await comecar($, on)
+  const ui = await faixa($)
+  const svgs = (await ui.findAll({ type: 'Svg' })).map(s => [s.props.alt, String(s.props.source).startsWith('<svg opacity="0.45"') ? 'apagado' : 'normal'])
+  expect(svgs).toEqual([['D', 'apagado'], ['Mods', 'normal']])
+  const botoes = semMolde(await ui.findAll({ type: 'Button' })).map(b => [String(b.props.key), b.props.label])
+  // O botão do desenho tem espaço para ele e para a legenda (3 + 1 + 1).
+  expect(botoes).toEqual([
+    ['icone-desenho', ' '.repeat(5)],
+    ['icone-torto', 'X'], // sem SVG válido: o rótulo, e nada de legenda
+    ['config', ' '.repeat(3)],
+  ])
+  expect((await ui.findAll({ type: 'Text' })).map(t => t.text)).toContain('3')
+  await ui.press({ key: 'icone-desenho' })
+  expect(cliques).toEqual(['desenho abrir clique'])
+  await ui.unmount()
+})
+
 test('a ordem e os escondidos guardados valem na conversa seguinte', { plugins: [vozFalsa, deTerceiro] }, async ($, on) => {
   await comecar($, on, { preferencias: { ordem: ['terceiro'], escondidos: ['voz'] } })
   const ui = await faixa($)
-  const linha = (await ui.findAll({ type: 'Button' })).map(b => String(b.props.key))
+  const linha = semMolde(await ui.findAll({ type: 'Button' })).map(b => String(b.props.key))
   expect(linha).toEqual(['icone-terceiro', 'config'])
   await ui.unmount()
 })

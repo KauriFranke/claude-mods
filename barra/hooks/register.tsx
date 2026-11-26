@@ -8,7 +8,7 @@
 // por barra.clique, que o mod ouve. O ⚙ abre o painel da barra: a ordem dos ícones,
 // quais aparecem e o atalho para as configurações de cada mod.
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import type { ElementConstructor, EngineInterface, Register, SvgProps } from 'claude-code'
 
 import type { BarraClique, BarraIcone, BarraPreferencias } from '../types'
 
@@ -34,6 +34,14 @@ async function gravarPreferencias($: EngineInterface, muda: (p: BarraPreferencia
 }
 
 const ROTULO_MAX = 12 // caracteres: um ícone, ou um ícone e um número curto
+const LEGENDA_MAX = 6
+const SVG_MAX = 16000
+
+function validarSvg(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined
+  const s = v.trim()
+  return s.length <= SVG_MAX && /^<svg[\s>]/.test(s) && s.endsWith('</svg>') ? s : undefined
+}
 
 /**
  * O ícone como a barra o desenha, ou null se não dá para desenhar. O combinado é
@@ -46,12 +54,16 @@ function validarIcone(v: unknown): BarraIcone | null {
   const rotulo = typeof i.rotulo === 'string' ? Array.from(i.rotulo.trim()).slice(0, ROTULO_MAX).join('') : ''
   if (!rotulo) return null
   const nome = typeof i.nome === 'string' && i.nome.trim() ? i.nome.trim() : undefined
+  const svg = validarSvg(i.svg)
+  const legenda = svg && typeof i.legenda === 'string' ? Array.from(i.legenda.trim()).slice(0, LEGENDA_MAX).join('') : ''
   return {
     rotulo,
     apagado: i.apagado === true,
     pedido: typeof i.pedido === 'number' && Number.isFinite(i.pedido) ? i.pedido : 0,
     ...(nome ? { nome } : {}),
     ...(i.config === true ? { config: true } : {}),
+    ...(svg ? { svg } : {}),
+    ...(legenda ? { legenda } : {}),
   }
 }
 
@@ -87,6 +99,25 @@ async function abrir($: EngineInterface, mod: string | null, avisar: boolean): P
   if (antes) await pedir($, antes, false, mod ? 'troca' : 'clique')
   if (mod && avisar) await pedir($, mod, true, 'clique')
 }
+
+// Os ícones em SVG (só o app desktop desenha SVG; no terminal fica o emoji).
+const TAMANHO = 20 // px
+// O botão embaixo do desenho tem um rótulo só de espaços (da largura de um algarismo):
+// três para o desenho e, com legenda, mais um e um por caractere dela. Assim ele fica
+// do tamanho de um botão de emoji, e o número entra na mesma área de clique.
+const ESPACO = ' '
+const semTexto = (legenda?: string) => ESPACO.repeat(3 + (legenda ? 1 + Array.from(legenda).length : 0))
+const apagarSvg = (svg: string) => svg.replace(/^<svg(?=[\s>])/, '<svg opacity="0.45"')
+type Desenhar = ElementConstructor<SvgProps>
+const svgDe = (ui: unknown, surface: string): Desenhar | undefined =>
+  surface === 'desktop' ? (ui as { Svg?: Desenhar }).Svg : undefined
+
+// O ⚙ da barra, no estilo dos ícones dos mods: traço escuro no tema claro e claro no escuro.
+const SVG_CONFIG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linejoin="round">' +
+  '<style>.t{stroke:#3D3929}@media (prefers-color-scheme: dark){.t{stroke:#E5E1D6}}</style>' +
+  '<path class="t" d="M18.8 10.4L21.1 10.5L21.1 13.5L18.8 13.6L17.9 15.7L19.5 17.3L17.3 19.5L15.7 17.9L13.6 18.8L13.5 21.1L10.5 21.1L10.4 18.8L8.3 17.9L6.7 19.5L4.5 17.3L6.1 15.7L5.2 13.6L2.9 13.5L2.9 10.5L5.2 10.4L6.1 8.3L4.5 6.7L6.7 4.5L8.3 6.1L10.4 5.2L10.5 2.9L13.5 2.9L13.6 5.2L15.7 6.1L17.3 4.5L19.5 6.7L17.9 8.3z"/>' +
+  '<circle class="t" cx="12" cy="12" r="3"/></svg>'
 
 const painelAVista = async ($: EngineInterface) => (await $.ui.panes()).some(p => p.id === PAINEL && p.isShown)
 
@@ -136,28 +167,53 @@ export const register: Register = on => {
       const icone = todos[mod]
       return icone && (mod === atual || !escondidos.includes(mod)) ? [{ mod, icone }] : []
     })
-    const { Box, Button } = $.ui.resolve(e)
+    const ui = $.ui.resolve(e)
+    const { Box, Button, Text } = ui
+    const Svg = svgDe(ui, e.surface)
     const clicar = (mod: string) => abrir($, atual === mod ? null : mod, true)
+    // O aberto ganha a moldura de botão; os outros ficam lisos (`plain` só aceita true).
+    const botao = (key: string, label: string, destaque: boolean, apagado: boolean, onPress: () => unknown) =>
+      destaque ? (
+        <Button key={key} label={label} onPress={onPress} />
+      ) : (
+        <Button key={key} plain label={label} dimColor={apagado} onPress={onPress} />
+      )
+    // Com SVG (só no desktop; Button não aceita imagem dentro), três camadas:
+    //   1. um molde: um botão liso com rótulo só de espaços, que dá o tamanho;
+    //   2. o desenho e a legenda, centrados por cima do molde;
+    //   3. o botão de verdade, com o mesmo rótulo, por cima de tudo: recebe o clique e
+    //      acende inteiro, e o fundo dele é transparente, então o desenho aparece.
+    // (Com o desenho por cima do botão, o clique às vezes passava, mas o botão só
+    // acendia nas bordas.)
+    const desenho = (key: string, svg: string, alt: string, destaque: boolean, onPress: () => unknown, legenda?: string, apagado = false) =>
+      Svg && (
+        <Box key={`caixa-${key}`} position="relative">
+          <Button key={`molde-${key}`} plain label={semTexto(legenda)} onPress={onPress} />
+          <Box position="absolute" top={0} bottom={0} left={0} right={0} flexDirection="row" alignItems="center" justifyContent="center" columnGap={1}>
+            <Svg source={svg} alt={alt} width={TAMANHO} height={TAMANHO} />
+            {legenda && <Text dimColor={apagado}>{legenda}</Text>}
+          </Box>
+          <Box position="absolute" top={0} left={0}>
+            {botao(key, semTexto(legenda), destaque, false, onPress)}
+          </Box>
+        </Box>
+      )
     return (
       <Box flexDirection="row" columnGap={1} alignItems="center">
         {/* Os ícones ocupam o que sobra da linha: o ⚙ fica na ponta da direita. */}
         <Box flexDirection="row" columnGap={1} alignItems="center" flexGrow={1}>
-          {icones.map(({ mod, icone }) =>
-            // O aberto ganha a moldura de botão; os outros ficam lisos (`plain` só aceita true).
-            mod === atual ? (
-              <Button key={`icone-${mod}`} label={icone.rotulo} onPress={() => clicar(mod)} />
-            ) : (
-              <Button
-                key={`icone-${mod}`}
-                plain
-                label={icone.rotulo}
-                dimColor={icone.apagado}
-                onPress={() => clicar(mod)}
-              />
-            ),
-          )}
+          {icones.map(({ mod, icone }) => {
+            const estaAberto = mod === atual
+            const svg = icone.svg && (icone.apagado ? apagarSvg(icone.svg) : icone.svg)
+            return (
+              (svg && desenho(`icone-${mod}`, svg, icone.rotulo, estaAberto, () => clicar(mod), icone.legenda, icone.apagado)) ||
+              botao(`icone-${mod}`, icone.rotulo, estaAberto, icone.apagado, () => clicar(mod))
+            )
+          })}
         </Box>
-        <Button key="config" plain dimColor label={'⚙'} onPress={() => alternarPainel($)} />
+        {desenho('config', SVG_CONFIG, 'Mods', false, () => alternarPainel($)) ?? (
+          <Button key="config" plain dimColor label={'⚙'} onPress={() => alternarPainel($)} />
+        )}
       </Box>
     )
   })
@@ -177,7 +233,9 @@ export const register: Register = on => {
   // O painel do ⚙: um mod por linha, na ordem da barra, com subir e descer, mostrar
   // ou esconder, e o atalho para as configurações do mod.
   on('ui.render', { component: 'Pane', requestId: PAINEL }, async ($, e) => {
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const ui = $.ui.resolve(e)
+    const { Box, Button, Text } = ui
+    const Svg = svgDe(ui, e.surface)
     const todos = await read($, mods)
     const { ordem, escondidos } = await read($, preferencias)
     const lista = ordenar(Object.keys(todos), ordem)
@@ -198,7 +256,11 @@ export const register: Register = on => {
           return (
             <Box key={`mod-${mod}`} flexDirection="column">
               <Box flexDirection="row" columnGap={1}>
-                <Text dimColor={escondido}>{icone.rotulo}</Text>
+                {Svg && icone.svg ? (
+                  <Svg source={escondido ? apagarSvg(icone.svg) : icone.svg} alt={icone.rotulo} width={TAMANHO} height={TAMANHO} />
+                ) : (
+                  <Text dimColor={escondido}>{icone.rotulo}</Text>
+                )}
                 <Text bold={!escondido} dimColor={escondido}>
                   {icone.nome ?? mod}
                 </Text>
