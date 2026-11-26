@@ -1,0 +1,9 @@
+{
+  "extends": "./.claude-plugin/types/tsconfig.json",
+  "compilerOptions": {
+    // Sem "claude-code-mcp": ele é gerado em cada máquina com as ferramentas de
+    // todos os servidores MCP conectados ali (centenas), e o mod não usa nenhuma.
+    // Com ele, o nome da nossa ferramenta estoura o limite de tipos (TS2589).
+    "types": ["claude-code", "claude-code-tools"]
+  }
+}

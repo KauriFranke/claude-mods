@@ -1,0 +1,24 @@
+{
+  "name": "claude-mods",
+  "description": "Mods for the Claude app: a voice that reads a short summary of each reply (voz), a notepad for the conversation (notas), and one line for every mod icon (barra).",
+  "owner": {
+    "name": "Kauri Franke"
+  },
+  "plugins": [
+    {
+      "name": "voz",
+      "source": "./voz",
+      "description": "Claude speaks a short summary of each reply aloud, in your language (local Kokoro voices, or the system voice). Windows, macOS and Linux."
+    },
+    {
+      "name": "notas",
+      "source": "./notas",
+      "description": "A notepad for the conversation: select a passage, right-click, Save to notes (or /nota). The Notes pane lists them to quote in your next message (like the app's own Quote) or copy."
+    },
+    {
+      "name": "barra",
+      "source": "./barra",
+      "description": "One line with the icon of each mod you have above the message box, the open one highlighted; what a mod has open shows below it. The ⚙ at the end orders and hides the icons and opens each mod's settings. Any mod can join by publishing a barraIcone."
+    }
+  ]
+}

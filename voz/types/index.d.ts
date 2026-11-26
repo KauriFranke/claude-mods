@@ -1,0 +1,31 @@
+/** Escolha desta conversa: true/false sobrepõe a global; null segue a global. */
+export type EscolhaAqui = boolean | null
+
+/**
+ * O ícone que este mod publica para a linha de cima da barra (mod barra, opcional):
+ * `pedido` sobe quando o mod quer ficar aberto; `nome` e `config` são para o painel
+ * da barra (este mod tem configurações, e o painel mostra o botão que as abre).
+ */
+export type BarraIcone = { rotulo: string; apagado: boolean; pedido: number; nome?: string; config?: boolean }
+/**
+ * Um pedido da barra: abrir ou fechar este mod, ou mostrar as configurações dele.
+ * `motivo`: a pessoa clicou no ícone, outro mod abriu no lugar, ou a pessoa pediu as
+ * configurações no painel da barra.
+ */
+export type BarraClique = { mod: string; n: number; abrir: boolean; motivo: 'clique' | 'troca' | 'config' }
+
+declare module 'claude-code' {
+  interface PluginState {
+    /** Da barra (outro mod): este mod ouve `presente` e `clique`. */
+    barra: { presente: boolean; aberto: string | null; clique: BarraClique | null }
+    voz: {
+      /** O ícone para a linha de cima da barra, quando ela está carregada. */
+      barraIcone: BarraIcone | null
+      aqui: Shaped<EscolhaAqui>
+      /** A faixa acima da caixa de mensagem mostra todas as linhas (true) ou só a primeira. */
+      faixaAberta: boolean
+      /** Já sugeriu o /voz setup nesta conversa. */
+      avisouSetup: boolean
+    }
+  }
+}

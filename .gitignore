@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.claude-plugin/types/
+voz/.claude-plugin/types/
+.DS_Store
+notas/.claude-plugin/types/
+barra/.claude-plugin/types/

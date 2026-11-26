@@ -1,0 +1,11 @@
+{
+  "name": "notas",
+  "version": "0.2.0",
+  "description": "A notepad for the conversation: select a passage, right-click, Save to notes (or /nota). The Notes pane lists them to quote in your next message (like the app's own Quote) or copy.",
+  "author": {
+    "name": "Kauri Franke"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/KauriFranke/claude-mods",
+  "types": "./types/index.d.ts"
+}
